@@ -301,6 +301,18 @@ test('html false escapes all raw html', () => {
     render('::html\n<b>x</b>\n::end', { html: false }),
     '<pre><code>&lt;b&gt;x&lt;/b&gt;</code></pre>',
   );
+  assert.equal(
+    render('{url:https://example.com|link}', { html: false }),
+    '<p><a href="https://example.com" rel="noopener">link</a></p>',
+  );
+  assert.equal(
+    render('{link:/path|internal}', { html: false }),
+    '<p><a href="/path" class="nc-internal">internal</a></p>',
+  );
+  assert.equal(
+    render('{img:/a.png|alt}', { html: false }),
+    '<p><img src="/a.png" alt="alt"></p>',
+  );
 });
 
 test('policy can add or remove accepted html', () => {

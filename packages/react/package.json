@@ -1,6 +1,6 @@
 {
   "name": "nomencode-react",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "React components for rendering NomenCode.",
   "license": "GPL-2.0-only OR GPL-3.0-only",
   "author": "NomenID Team",
@@ -37,7 +37,7 @@
     "react": ">=18"
   },
   "dependencies": {
-    "nomencode": "0.1.0"
+    "nomencode": "0.1.1"
   },
   "keywords": [
     "nomencode",

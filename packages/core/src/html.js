@@ -7,7 +7,7 @@ const ATTR_PATTERN = /([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*
 
 function policyFor(options) {
   if (options && options.enabled === false) {
-    return { enabled: false };
+    return { ...defaultPolicy, enabled: false };
   }
   if (options && options.tags instanceof Set) {
     return options;

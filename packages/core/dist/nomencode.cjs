@@ -355,7 +355,7 @@ function attributeSets() {
 function normalizePolicy(options = {}) {
   const source = options.html;
   if (source === false || source && source.enabled === false) {
-    return { enabled: false };
+    return { ...defaultPolicy, enabled: false };
   }
   const html = source === void 0 || source === true ? {} : source || {};
   const tags = new Set(DEFAULT_TAGS);
@@ -443,7 +443,7 @@ var CLOSE_PATTERN = /^<\/\s*([A-Za-z][A-Za-z0-9-]*)\s*>$/;
 var ATTR_PATTERN = /([A-Za-z_:][A-Za-z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/gs;
 function policyFor(options) {
   if (options && options.enabled === false) {
-    return { enabled: false };
+    return { ...defaultPolicy, enabled: false };
   }
   if (options && options.tags instanceof Set) {
     return options;

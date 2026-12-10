@@ -104,7 +104,10 @@ function attributeSets() {
 export function normalizePolicy(options = {}) {
   const source = options.html;
   if (source === false || (source && source.enabled === false)) {
-    return { enabled: false };
+    // Keep the URL policy available: {url}, {link} and {img} still need
+    // schemes even when raw HTML is disabled. `enabled: false` continues to
+    // block raw HTML tags.
+    return { ...defaultPolicy, enabled: false };
   }
 
   const html = source === undefined || source === true ? {} : source || {};

@@ -10,6 +10,10 @@ const cjs = require('../dist/nomencode.cjs');
 test('cjs bundle exports the renderer', () => {
   assert.equal(cjs.render('{b}x{/b}'), '<p><strong>x</strong></p>');
   assert.equal(cjs.languageVersion, '3.0');
+  assert.equal(
+    cjs.render('{url:https://example.com|link}', { html: false }),
+    '<p><a href="https://example.com" rel="noopener">link</a></p>',
+  );
 });
 
 test('iife bundle exposes a browser global', () => {
@@ -20,4 +24,8 @@ test('iife bundle exposes a browser global', () => {
 
   assert.equal(context.NomenCode.render('{b}x{/b}'), '<p><strong>x</strong></p>');
   assert.equal(context.NomenCode.render('<b>x</b>', { html: false }), '<p>&lt;b&gt;x&lt;/b&gt;</p>');
+  assert.equal(
+    context.NomenCode.render('{url:https://example.com|link}', { html: false }),
+    '<p><a href="https://example.com" rel="noopener">link</a></p>',
+  );
 });
