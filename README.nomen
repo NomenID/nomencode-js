@@ -1,5 +1,7 @@
 <h1>nomencode-js</h1>
 
+{url:https://github.com/NomenID/nomencode-js/actions/workflows/ci.yml|{img:https://github.com/NomenID/nomencode-js/actions/workflows/ci.yml/badge.svg|CI}}
+
 JavaScript and React renderers for {url:https://github.com/NomenID/NomenCode|NomenCode} 3.0.
 
 ::* {code}nomencode{/code} — zero-dependency renderer for browsers and Node.

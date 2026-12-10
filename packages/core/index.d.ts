@@ -111,7 +111,7 @@ export interface OutlineEntry {
 
 export interface Renderer {
   options: NomenCodeOptions;
-  policy: unknown;
+  policy: NomenCodePolicy | NomenCodePolicyDisabled;
   parse(source: string, context?: NomenCodeContext): ParsedDocument;
   render(source: string, context?: NomenCodeContext): string;
   renderDetailed(source: string, context?: NomenCodeContext): RenderedDocument;
