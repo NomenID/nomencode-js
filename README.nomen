@@ -1,0 +1,55 @@
+<h1>nomencode-js</h1>
+
+JavaScript and React renderers for {url:https://github.com/NomenID/NomenCode|NomenCode} 3.0.
+
+::* {code}nomencode{/code} — zero-dependency renderer for browsers and Node.
+::* {code}nomencode-react{/code} — React component and hook.
+
+::code js
+import { render } from 'nomencode';
+
+render(':: Hello\n\nA {b}bold{/b} line.');
+::end
+
+::code jsx
+import { NomenCode } from 'nomencode-react';
+
+<NomenCode source={text} options={{ html: false }} />
+::end
+
+HTML is filtered through a configurable allowlist. Templates and {code}@redirect{/code} are opt-in,
+so user content stays literal until a site enables them. {code}html: false{/code} escapes all raw HTML.
+
+:: Documentation
+
+::* <a href="packages/core/README.md">Core renderer, options and security</a>
+::* <a href="packages/react/README.md">React components</a>
+
+:: Repository
+
+::code text
+packages/core/    nomencode
+packages/react/   nomencode-react
+examples/         browser playground and Node example
+scripts/          build and docs scripts
+::end
+
+:: Development
+
+::code bash
+npm install
+npm test
+npm run build
+npm run docs
+node examples/node.mjs
+::end
+
+{code}README.nomen{/code} is the source for {code}README.md{/code}. {code}npm run docs{/code} needs the
+NomenCode binary; set {code}NOMENCODE_BIN{/code} if it is not in {code}../NomenCode/build{/code} or
+on {code}PATH{/code}.
+
+The browser playground is {code}examples/browser.html{/code}; it loads the built IIFE bundle.
+
+:: License
+
+GPL-2.0-only OR GPL-3.0-only. See <a href="LICENSE">LICENSE</a> and <a href="LICENSES/">LICENSES/</a>.

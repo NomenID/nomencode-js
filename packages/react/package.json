@@ -1,0 +1,47 @@
+{
+  "name": "nomencode-react",
+  "version": "0.1.0",
+  "description": "React components for rendering NomenCode.",
+  "license": "GPL-2.0-only OR GPL-3.0-only",
+  "author": "NomenID Team",
+  "homepage": "https://github.com/NomenID/nomencode-js#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NomenID/nomencode-js.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/NomenID/nomencode-js/issues"
+  },
+  "type": "module",
+  "main": "./dist/nomencode-react.cjs",
+  "module": "./dist/nomencode-react.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/nomencode-react.mjs",
+      "require": "./dist/nomencode-react.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "index.d.ts",
+    "README.md",
+    "LICENSE",
+    "LICENSES"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "dependencies": {
+    "nomencode": "0.1.0"
+  },
+  "keywords": [
+    "nomencode",
+    "react",
+    "renderer"
+  ]
+}

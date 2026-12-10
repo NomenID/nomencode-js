@@ -1,0 +1,62 @@
+<h1>nomencode-react</h1>
+
+React components for <a href="../core/README.md">nomencode</a>.
+
+::code bash
+npm install nomencode-react
+::end
+
+::code jsx
+import { NomenCode } from 'nomencode-react';
+
+const options = { html: false };
+
+export function Message({ text }) {
+  return <NomenCode source={text} options={options} className="message" />;
+}
+::end
+
+{code}NomenCode{/code} renders into a {code}div{/code} by default. Use {code}as{/code} for another element and pass normal
+HTML attributes:
+
+::code jsx
+<NomenCode as="article" source={page.body} options={options} className="doc" />
+::end
+
+Keep the {code}options{/code} object stable (module scope or {code}useMemo{/code}). The component creates a
+renderer when the object identity changes.
+
+:: Shared options
+
+::code jsx
+import { NomenCode, NomenCodeProvider } from 'nomencode-react';
+
+<NomenCodeProvider options={{ html: false }}>
+  <NomenCode source={first} />
+  <NomenCode source={second} options={{ links: { resolve } }} />
+</NomenCodeProvider>
+::end
+
+Local options are merged over provider options. Nested {code}html{/code}, {code}links{/code}, {code}directives{/code},
+{code}templates{/code}, {code}tags{/code}, {code}functions{/code}, {code}symbols{/code} and {code}context{/code} objects are merged one level deep.
+
+:: Hook
+
+::code jsx
+import { useNomenCode } from 'nomencode-react';
+
+function Preview({ text }) {
+  const html = useNomenCode(text, options);
+  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+}
+::end
+
+:: Security
+
+The output is sanitized by the core renderer, but it is still HTML. For untrusted text use
+{code}html: false{/code} and leave templates and redirects off. See the
+<a href="../core/README.md#security">core documentation</a> for the full policy.
+
+:: License
+
+GPL-2.0-only OR GPL-3.0-only. See <a href="LICENSE">LICENSE</a> and <a href="LICENSES/">LICENSES/</a>.

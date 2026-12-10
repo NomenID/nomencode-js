@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NomenCode JS</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --text: #1d2129;
+    --muted: #5c6370;
+    --border: #d9dde3;
+    --accent: #3168d9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216;
+      --panel: #161b22;
+      --text: #e6e9ef;
+      --muted: #9aa4b2;
+      --border: #2a313b;
+      --accent: #3b7cf0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  header {
+    padding: 20px 24px 0;
+  }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 18px;
+  }
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px 24px 24px;
+  }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  section h2 {
+    margin: 0;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 520px;
+    padding: 14px;
+    border: 0;
+    resize: vertical;
+    background: transparent;
+    color: var(--text);
+    font: 13px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+    outline: none;
+  }
+  .preview {
+    padding: 14px 18px;
+    min-height: 520px;
+  }
+  .preview :first-child { margin-top: 0; }
+  .preview table { border-collapse: collapse; }
+  .preview th, .preview td { border: 1px solid var(--border); padding: 4px 8px; }
+  .preview code { background: color-mix(in srgb, var(--border) 45%, transparent); padding: 1px 4px; border-radius: 4px; }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    padding: 0 24px 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .options label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .status {
+    margin: 0;
+    padding: 0 24px 24px;
+    color: var(--muted);
+    font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+    white-space: pre-wrap;
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+    textarea, .preview { min-height: 320px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>NomenCode JS</h1>
+  <p>Rendering happens in this page. Nothing is sent anywhere.</p>
+</header>
+
+<div class="options">
+  <label><input type="checkbox" id="strict"> Escape all raw HTML</label>
+  <label><input type="checkbox" id="templates"> Enable templates</label>
+  <label><input type="checkbox" id="redirects"> Read @redirect</label>
+</div>
+
+<main>
+  <section>
+    <h2>Source</h2>
+    <textarea id="source" spellcheck="false"></textarea>
+  </section>
+  <section>
+    <h2>Output</h2>
+    <div class="preview" id="preview"></div>
+  </section>
+</main>
+
+<p class="status" id="status"></p>
+
+<script src="../packages/core/dist/nomencode.min.js"></script>
+<script>
+const sample = [
+  ':: NomenCode in the browser',
+  '',
+  'A paragraph with {b}bold{/b}, {i}italic{/i}, {code}inline code{/code},',
+  'and a {link:/docs|link}.',
+  '',
+  '::* Lists work',
+  '::** including nested items',
+  '',
+  '::table',
+  '| Feature | State |',
+  '| :--- | ---: |',
+  '| Tables | yes |',
+  '| Safe HTML | yes |',
+  '::end',
+  '',
+  '<details open>',
+  '<summary>Raw HTML block</summary>',
+  '<p>This block goes through the allowlist.</p>',
+  '</details>',
+  '',
+  '{{Note|Template calls are opt-in.}}',
+].join('\n');
+
+const source = document.getElementById('source');
+const preview = document.getElementById('preview');
+const status = document.getElementById('status');
+const strict = document.getElementById('strict');
+const templates = document.getElementById('templates');
+const redirects = document.getElementById('redirects');
+
+source.value = sample;
+
+function renderNow() {
+  const options = {
+    html: !strict.checked,
+    templates: templates.checked ? {
+      map: {
+        Note: '::> {{{1}}}',
+        Badge: '<span class="badge">{{{text|badge}}}</span>',
+      },
+    } : false,
+    directives: { redirect: redirects.checked },
+  };
+
+  const result = NomenCode.renderDetailed(source.value, options);
+  preview.innerHTML = result.html;
+
+  const redirect = NomenCode.redirect(result.parsed, options);
+  const lines = [
+    'language ' + NomenCode.languageVersion,
+    'diagnostics ' + (result.diagnostics.length === 0
+      ? 'none'
+      : result.diagnostics.map((item) => item.code + ': ' + item.message).join('; ')),
+  ];
+  if (redirect) {
+    lines.push('redirect ' + redirect.status + ' ' + redirect.target);
+  }
+  status.textContent = lines.join('\n');
+}
+
+source.addEventListener('input', renderNow);
+strict.addEventListener('change', renderNow);
+templates.addEventListener('change', renderNow);
+redirects.addEventListener('change', renderNow);
+renderNow();
+</script>
+</body>
+</html>

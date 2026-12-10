@@ -1,0 +1,49 @@
+{
+  "name": "nomencode",
+  "version": "0.1.0",
+  "description": "NomenCode 3.0 renderer for JavaScript, browsers and Node.",
+  "license": "GPL-2.0-only OR GPL-3.0-only",
+  "author": "NomenID Team",
+  "homepage": "https://github.com/NomenID/nomencode-js#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NomenID/nomencode-js.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/NomenID/nomencode-js/issues"
+  },
+  "type": "module",
+  "main": "./dist/nomencode.cjs",
+  "module": "./dist/nomencode.mjs",
+  "types": "./index.d.ts",
+  "unpkg": "./dist/nomencode.min.js",
+  "jsdelivr": "./dist/nomencode.min.js",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/nomencode.mjs",
+      "require": "./dist/nomencode.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "index.d.ts",
+    "README.md",
+    "LICENSE",
+    "LICENSES"
+  ],
+  "sideEffects": false,
+  "keywords": [
+    "nomencode",
+    "markup",
+    "renderer",
+    "html",
+    "browser",
+    "node"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

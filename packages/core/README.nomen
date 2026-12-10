@@ -1,0 +1,266 @@
+<h1>nomencode</h1>
+
+Render {url:https://github.com/NomenID/NomenCode|NomenCode} 3.0 in browsers and Node.
+
+::code js
+import { render } from 'nomencode';
+
+const html = render(':: Hello\n\nA {b}bold{/b} line.');
+::end
+
+The package has no runtime dependencies. It implements the core syntax, tables, code blocks,
+the HTML allowlist, templates, symbols and directives. It does not run external modules,
+start a server, or convert Markdown.
+
+:: Install
+
+::code bash
+npm install nomencode
+::end
+
+For a page without a bundler, load the browser build:
+
+::code html
+<script src="https://cdn.jsdelivr.net/gh/NomenID/nomencode-js@main/packages/core/dist/nomencode.min.js"></script>
+<script>
+  document.querySelector('#body').innerHTML = NomenCode.render(source);
+</script>
+::end
+
+{code}dist/nomencode.min.js{/code} exposes {code}NomenCode{/code}. The ESM and CommonJS builds are
+{code}dist/nomencode.mjs{/code} and {code}dist/nomencode.cjs{/code}.
+
+:: React
+
+::code bash
+npm install nomencode-react
+::end
+
+::code jsx
+import { NomenCode } from 'nomencode-react';
+
+const options = { html: false };
+
+export function Message({ text }) {
+  return <NomenCode source={text} options={options} className="message" />;
+}
+::end
+
+The React package also exports {code}NomenCodeProvider{/code} for shared options and {code}useNomenCode{/code}
+for the HTML string. Keep the options object stable (module scope or {code}useMemo{/code}); a new
+object on every render creates a new renderer.
+
+:: Options
+
+::: HTML
+
+Raw HTML is filtered through an allowlist. The default is the same tag and attribute set
+as the NomenCode core: common structure tags, safe links, {code}class{/code}, {code}id{/code}, {code}lang{/code}, {code}dir{/code},
+{code}title{/code}, a small {code}style{/code} property list and a few ARIA attributes. {code}script{/code}, {code}style{/code}, SVG,
+MathML, form controls, event attributes and {code}javascript:{/code} URLs are removed.
+
+::code js
+render(source, {
+  html: {
+    allowTags: ['video'],
+    allowBlockTags: ['video'],
+    allowAttributes: { video: ['src', 'poster', 'width', 'height', 'controls'] },
+    booleanAttributes: ['controls'],
+  },
+});
+::end
+
+::table
+| Option | Meaning |
+| --- | --- |
+| {code}html: false{/code} | Treat every {code}<{/code} as text. No raw HTML blocks or inline tags. |
+| {code}allowTags{/code} / {code}onlyTags{/code} | Add tags, or replace the default tag set. |
+| {code}denyTags{/code} | Remove tags from the set. Their content is kept. |
+| {code}dropTags{/code} | Remove tags and their content. |
+| {code}allowBlockTags{/code} | Let a tag start a raw HTML block on its own line. |
+| {code}allowVoidTags{/code} | Mark a custom tag as void. |
+| {code}allowAttributes{/code} | Add attributes globally or per tag. |
+| {code}onlyAttributes{/code} | Replace the default attribute set. |
+| {code}denyAttributes{/code} | Remove attributes everywhere. |
+| {code}booleanAttributes{/code} | Attributes rendered without a value. |
+| {code}allowStyles{/code} / {code}onlyStyles{/code} / {code}denyStyles{/code} | Add, replace or remove CSS properties. |
+| {code}allowSchemes{/code} | URL schemes for links. Default: {code}http{/code}, {code}https{/code}, {code}mailto{/code}. |
+| {code}allowImageSchemes{/code} | URL schemes for images. Default: {code}http{/code}, {code}https{/code}. |
+| {code}denySchemes{/code} | Remove schemes from both lists. |
+| {code}allowRelative{/code} | Allow relative URLs. Default: {code}true{/code}. |
+| {code}allowInlineStyles{/code} | Allow the {code}style{/code} attribute. Default: {code}true{/code}. |
+| {code}allowClasses{/code} | Allow the {code}class{/code} attribute. Default: {code}true{/code}. |
+| {code}maxBytes{/code} | Maximum HTML block size. Default: 524288. |
+::end
+
+{code}data:{/code} images are accepted only when {code}data{/code} is in {code}allowImageSchemes{/code} and the value starts
+with {code}data:image/png{/code}, {code}data:image/jpeg{/code}, {code}data:image/gif{/code}, {code}data:image/webp{/code} or
+{code}data:image/avif{/code}. {code}data:{/code} links are always rejected.
+
+For untrusted content, {code}html: false{/code} is the shortest safe setting:
+
+::code js
+render(message, { html: false, templates: false, directives: false });
+::end
+
+::: Links
+
+{code}{link:target|label}{/code} resolves in this order:
+
+::# {code}plugin:slug{/code} through {code}links.plugins{/code} (a map or a function).
+::# A path starting with {code}/{/code}, {code}#{/code} or {code}?{/code}.
+::# {code}links.resolve(target, context){/code}.
+
+Returning {code}null{/code} from a resolver renders a red link ({code}span.nc-redlink{/code}). {code}links.plugins{/code}
+may return {code}true{/code} to use {code}/special/plugins#plugin-<slug>{/code}, or you can supply
+{code}links.pluginHref(slug, context){/code}.
+
+::code js
+render(source, {
+  links: {
+    resolve: (target) => (target === 'docs' ? '/docs' : null),
+    plugins: { pages: true },
+  },
+});
+::end
+
+::: Directives
+
+{code}@title{/code} and {code}@description{/code} are read by default and removed from the body. {code}parse(){/code} returns
+their arguments in {code}directives{/code}.
+
+{code}@redirect{/code} is off by default. The line stays as text until it is enabled:
+
+::code js
+const options = { directives: { redirect: true } };
+const parsed = parse(source, options);
+const target = redirect(parsed, options); // { target: '/new', status: 301 } or null
+::end
+
+Redirect targets are limited to {code}/{/code}, {code}#{/code}, {code}?{/code}, {code}http:{/code} and {code}https:{/code}. A callback can reject
+a target:
+
+::code js
+directives: {
+  redirect: (target, status) => target.startsWith('/docs/'),
+}
+::end
+
+Other directives can be registered for parsing:
+
+::code js
+directives: {
+  allow: ['sidebar'],
+  bare: ['sidebar'],
+  strip: { sidebar: false },
+}
+::end
+
+::: Templates
+
+Templates only run when a resolver is configured. Without one, {code}{{Name}}{/code} and
+{code}{{{value}}}{/code} stay literal, which is the safer default for user content.
+
+::code js
+render(source, {
+  templates: {
+    map: {
+      Note: '::> {{{1}}}',
+      Card: ':: {{{title}}}\n\n{{{body|No body}}}',
+    },
+  },
+});
+::end
+
+Use {code}templates.resolve(name, context){/code} instead of {code}map{/code} to load from another source.
+{code}maxDepth{/code} defaults to 16. Expansion has a 1 MiB input limit, a 512-call limit and a
+4 MiB total budget.
+
+::: Custom tags and functions
+
+::code js
+render(source, {
+  tags: {
+    badge: (inner) => ({ html: '<span class="badge">' + inner + '</span>' }),
+  },
+  functions: {
+    upper: (args) => (args[0] ?? '').toUpperCase(),
+  },
+});
+::end
+
+A returned string is escaped. Return {code}{ html: '...' }{/code} only for trusted markup.
+
+::: Symbols
+
+::code js
+render(source, { symbols: { '-->': '→', '<->': '↔' } });
+::end
+
+Symbols replace plain text outside native tags and code spans. The longest matching key wins.
+
+::: Context and diagnostics
+
+{code}context{/code} is passed to link resolvers, template resolvers, custom tags and functions.
+{code}onDiagnostic{/code} receives structured warnings, for example a template recursion limit or a
+failing custom tag.
+
+:: API
+
+::table
+| Function | Result |
+| --- | --- |
+| {code}render(source, options?){/code} | HTML string. |
+| {code}renderDetailed(source, options?){/code} | {code}{ html, parsed, diagnostics }{/code}. |
+| {code}renderText(source, options?){/code} | Plain text with block breaks. |
+| {code}parse(source, options?){/code} | {code}{ text, directives, escaped, diagnostics }{/code}. |
+| {code}outline(source, options?){/code} | Level 2 and 3 headings with stable ids. |
+| {code}redirect(parsed, options?){/code} | {code}{ target, status }{/code} or {code}null{/code}. |
+| {code}sanitizeHtml(source, options?){/code} | Sanitize an HTML fragment without rendering NomenCode. |
+| {code}createRenderer(options){/code} | Reuse a normalized renderer. |
+::end
+
+{code}createRenderer{/code} returns the same methods with an optional per-call {code}context{/code} object:
+{code}renderer.render(source, context){/code}.
+
+:: Output classes
+
+Raw HTML blocks are wrapped in {code}div.nc-html{/code}, tables in {code}div.nc-table{/code}, internal links use
+{code}a.nc-internal{/code} and missing links use {code}span.nc-redlink{/code}. Code blocks use
+{code}pre > code.language-<name>{/code} when a language is given.
+
+:: Security
+
+The renderer never calls {code}eval{/code}, {code}Function{/code}, {code}fetch{/code} or Node APIs. Raw HTML is parsed with
+a small tokenizer and filtered by the policy above. Unknown tags are unwrapped; tags that
+can execute or replace the document ({code}script{/code}, {code}style{/code}, {code}svg{/code}, {code}iframe{/code}, form controls and
+similar) drop their content.
+
+The result is still HTML. When placing it in a page, use the framework's HTML escape hatch
+({code}dangerouslySetInnerHTML{/code} in React). Keep the rest of the page escaped normally.
+
+For messages, comments and other untrusted text, use {code}html: false{/code} and leave {code}templates{/code}
+and {code}directives.redirect{/code} off.
+
+:: Scope
+
+Included: NomenCode blocks, inline syntax, tables, code blocks, unsafe-HTML filtering,
+templates, symbols, directives, outline generation and link resolution.
+
+Not included: Markdown or wikitext conversion, the CLI, the HTTP server and the module
+subprocess protocol. Custom tags and functions replace most module use cases in a browser.
+
+:: Development
+
+::code bash
+npm install
+npm test
+npm run build
+::end
+
+The test suite covers the shared NomenCode syntax cases, the HTML allowlist, redirect
+normalization, templates, the ESM/CJS/IIFE builds and React server rendering.
+
+:: License
+
+GPL-2.0-only OR GPL-3.0-only. See <a href="LICENSE">LICENSE</a> and <a href="LICENSES/">LICENSES/</a>.
