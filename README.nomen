@@ -6,6 +6,7 @@ JavaScript and React renderers for {url:https://github.com/NomenID/NomenCode|Nom
 
 ::* {code}nomencode{/code} — zero-dependency renderer for browsers and Node.
 ::* {code}nomencode-react{/code} — React component and hook.
+::* {code}nomencode-editor{/code} — visual editor that writes NomenCode source.
 
 ::code js
 import { render } from 'nomencode';
@@ -26,12 +27,14 @@ so user content stays literal until a site enables them. {code}html: false{/code
 
 ::* <a href="packages/core/README.md">Core renderer, options and security</a>
 ::* <a href="packages/react/README.md">React components</a>
+::* <a href="packages/editor/README.md">Visual editor</a>
 
 :: Repository
 
 ::code text
 packages/core/    nomencode
 packages/react/   nomencode-react
+packages/editor/  nomencode-editor
 examples/         browser playground and Node example
 scripts/          build and docs scripts
 ::end

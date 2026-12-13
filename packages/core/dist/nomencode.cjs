@@ -29,12 +29,16 @@ __export(index_exports, {
   normalizePolicy: () => normalizePolicy,
   outline: () => outline,
   parse: () => parse,
+  parseDocument: () => parseDocument,
+  rawHtmlBlock: () => rawHtmlBlock,
   redirect: () => redirect,
   render: () => render,
   renderDetailed: () => renderDetailed,
   renderText: () => renderText,
   sanitize: () => sanitize,
   sanitizeHtml: () => sanitizeHtml,
+  sourceFromItems: () => sourceFromItems,
+  startsBlock: () => startsBlock,
   tag: () => tag,
   version: () => version
 });
@@ -2170,6 +2174,256 @@ function redirect(parsed, options) {
 function sanitizeHtml(source, options) {
   const policy = options && (options.enabled === false || options.tags instanceof Set) ? options : normalizePolicy(options);
   return sanitize(source, policy);
+}
+
+// packages/core/src/document.js
+var HR2 = /^\s*::---+\s*$/;
+var QUOTE2 = /^\s*::>\s?(.*)$/;
+var LIST2 = /^\s*::([*#]+)\s+(.*)$/;
+var TABLE2 = /^\s*::table\s*$/;
+var HTML = /^\s*::html\s*$/;
+var HEADING2 = /^\s*(:{2,6})\s+(.+?)\s*$/;
+var CODE2 = /^\s*::code(?:\s+([\w#+.-]+))?\s*$/;
+var END2 = /^\s*::end\s*$/;
+var DIRECTIVE = /^\s*@([a-z][a-z0-9_.-]*)(?:\|(.*))?\s*$/i;
+var BLOCK_TAGS = [
+  "blockquote",
+  "caption",
+  "col",
+  "colgroup",
+  "dd",
+  "details",
+  "div",
+  "dl",
+  "dt",
+  "figcaption",
+  "figure",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "li",
+  "ol",
+  "p",
+  "pre",
+  "summary",
+  "table",
+  "tbody",
+  "td",
+  "tfoot",
+  "th",
+  "thead",
+  "tr",
+  "ul"
+];
+var VOID_TAGS = ["br", "col", "hr", "img"];
+function rawHtmlBlock(line) {
+  if (/^\s{0,3}<!--/.test(line)) {
+    return { tag: "!--", end: "comment" };
+  }
+  const match = /^\s{0,3}<\/?([A-Za-z][A-Za-z0-9-]*)(?=\s|\/?>)/.exec(line);
+  if (!match) {
+    return null;
+  }
+  const tag2 = match[1].toLowerCase();
+  if (!BLOCK_TAGS.includes(tag2)) {
+    return null;
+  }
+  return { tag: tag2, end: tag2 === "pre" ? "pre" : VOID_TAGS.includes(tag2) ? "line" : "blank" };
+}
+function startsBlock(line) {
+  return HR2.test(line) || /^\s*::>\s?/.test(line) || /^\s*::[*#]+\s+/.test(line) || /^\s*:{2,6}\s+/.test(line) || /^\s*::code(?:\s|$)/.test(line) || TABLE2.test(line) || HTML.test(line) || rawHtmlBlock(line) !== null;
+}
+function lineOffsets(source) {
+  const offsets = [0];
+  for (let index = 0; index < source.length; index++) {
+    if (source[index] === "\n") {
+      offsets.push(index + 1);
+    }
+  }
+  return offsets;
+}
+function parseDocument(source) {
+  const text = String(source ?? "").replace(/\r\n?/g, "\n");
+  const lines = text.split("\n");
+  const offsets = lineOffsets(text);
+  const items = [];
+  const endOf = (lineIndex) => lineIndex + 1 < offsets.length ? offsets[lineIndex + 1] : text.length;
+  const push = (type, startLine, endLine, extra = {}) => {
+    const start = offsets[startLine];
+    const end = endOf(endLine - 1);
+    const raw = text.slice(start, end);
+    items.push({
+      type,
+      start,
+      end,
+      raw,
+      hadNewline: raw.endsWith("\n"),
+      ...extra
+    });
+  };
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (line.trim() === "") {
+      let last = index;
+      while (last + 1 < lines.length && lines[last + 1].trim() === "") {
+        last++;
+      }
+      push("blank", index, last + 1);
+      index = last + 1;
+      continue;
+    }
+    if (HR2.test(line)) {
+      push("hr", index, index + 1);
+      index++;
+      continue;
+    }
+    const directive = DIRECTIVE.exec(line);
+    if (directive) {
+      push("directive", index, index + 1, {
+        name: directive[1].toLowerCase(),
+        args: directive[2] ?? ""
+      });
+      index++;
+      continue;
+    }
+    if (QUOTE2.test(line)) {
+      const body2 = [];
+      while (index < lines.length) {
+        const match = QUOTE2.exec(lines[index]);
+        if (!match) {
+          break;
+        }
+        body2.push(match[1]);
+        index++;
+      }
+      push("quote", index - body2.length, index, { body: body2.join("\n") });
+      continue;
+    }
+    if (LIST2.test(line)) {
+      const start2 = index;
+      const entries = [];
+      while (index < lines.length) {
+        const match = LIST2.exec(lines[index]);
+        if (!match) {
+          break;
+        }
+        const parts = [match[2]];
+        index++;
+        while (index < lines.length && lines[index].trim() !== "" && /^\s{2,}\S/.test(lines[index]) && !/^\s*::/.test(lines[index])) {
+          parts.push(lines[index].trim());
+          index++;
+        }
+        entries.push({
+          depth: Math.min(64, match[1].length),
+          ordered: match[1][0] === "#",
+          text: parts.join("\n")
+        });
+      }
+      push("list", start2, index, { entries });
+      continue;
+    }
+    if (TABLE2.test(line)) {
+      const start2 = index;
+      const body2 = [];
+      index++;
+      while (index < lines.length && !END2.test(lines[index])) {
+        body2.push(lines[index]);
+        index++;
+      }
+      if (index < lines.length) {
+        index++;
+      }
+      push("table", start2, index, { body: body2.join("\n") });
+      continue;
+    }
+    if (HTML.test(line)) {
+      const start2 = index;
+      const body2 = [];
+      index++;
+      while (index < lines.length && !END2.test(lines[index])) {
+        body2.push(lines[index]);
+        index++;
+      }
+      if (index < lines.length) {
+        index++;
+      }
+      push("html", start2, index, { body: body2.join("\n") });
+      continue;
+    }
+    if (CODE2.test(line)) {
+      const start2 = index;
+      const lang = CODE2.exec(line)?.[1] ?? "";
+      const body2 = [];
+      index++;
+      while (index < lines.length && !END2.test(lines[index])) {
+        body2.push(lines[index]);
+        index++;
+      }
+      if (index < lines.length) {
+        index++;
+      }
+      push("code", start2, index, { lang, body: body2.join("\n") });
+      continue;
+    }
+    const raw = rawHtmlBlock(line);
+    if (raw !== null) {
+      const start2 = index;
+      if (raw.end === "line") {
+        index++;
+      } else if (raw.end === "pre") {
+        while (index < lines.length) {
+          const done = /<\/pre\s*>/i.test(lines[index]);
+          index++;
+          if (done) {
+            break;
+          }
+        }
+      } else if (raw.end === "comment") {
+        while (index < lines.length) {
+          const done = lines[index].includes("-->");
+          index++;
+          if (done) {
+            break;
+          }
+        }
+      } else {
+        while (index < lines.length && lines[index].trim() !== "") {
+          index++;
+        }
+      }
+      push("rawhtml", start2, index, { tag: raw.tag });
+      continue;
+    }
+    const heading = HEADING2.exec(line);
+    if (heading) {
+      push("heading", index, index + 1, {
+        level: Math.min(6, heading[1].length),
+        text: heading[2]
+      });
+      index++;
+      continue;
+    }
+    const start = index;
+    const body = [];
+    while (index < lines.length && lines[index].trim() !== "" && !startsBlock(lines[index])) {
+      body.push(lines[index].replace(/^\s+/, ""));
+      index++;
+    }
+    if (body.length === 0) {
+      body.push(line.trim());
+      index++;
+    }
+    push("paragraph", start, index, { body: body.join("\n") });
+  }
+  return { source: text, items };
+}
+function sourceFromItems(items) {
+  return items.map((item) => item.raw).join("");
 }
 
 // packages/core/src/index.js

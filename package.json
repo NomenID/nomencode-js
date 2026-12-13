@@ -17,7 +17,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "npm run build && node --test packages/core/test/*.test.js packages/react/test/*.test.js",
+    "test": "npm run build && node --test packages/core/test/*.test.js packages/react/test/*.test.js packages/editor/test/*.test.mjs",
     "docs": "node scripts/docs.mjs",
     "docs:check": "node scripts/docs.mjs --check",
     "types": "tsc -p tsconfig.json",
@@ -27,6 +27,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.25.0",
+    "linkedom": "^0.18.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.3"

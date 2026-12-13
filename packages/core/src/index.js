@@ -21,6 +21,7 @@ export {
 };
 
 export { block, sanitize, tag } from './html.js';
+export { parseDocument, rawHtmlBlock, sourceFromItems, startsBlock } from './document.js';
 export { defaultPolicy, normalizePolicy } from './policy.js';
 export { TemplateError } from './templates.js';
 

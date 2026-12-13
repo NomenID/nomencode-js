@@ -132,6 +132,32 @@ export function sanitizeHtml(source: string, options?: NomenCodeOptions): string
 export function tag(raw: string, options?: NomenCodeOptions): { name: string; kind: string; html: string } | null;
 export function block(line: string, options?: NomenCodeOptions): { tag: string; end: string } | null;
 
+export interface DocumentItem {
+  type: string;
+  start: number;
+  end: number;
+  raw: string;
+  hadNewline: boolean;
+  level?: number;
+  text?: string;
+  body?: string;
+  lang?: string;
+  entries?: Array<{ depth: number; ordered: boolean; text: string }>;
+  name?: string;
+  args?: string;
+  tag?: string;
+}
+
+export interface ParsedSourceDocument {
+  source: string;
+  items: DocumentItem[];
+}
+
+export function parseDocument(source: string): ParsedSourceDocument;
+export function sourceFromItems(items: DocumentItem[]): string;
+export function startsBlock(line: string): boolean;
+export function rawHtmlBlock(line: string): { tag: string; end: 'line' | 'pre' | 'comment' | 'blank' } | null;
+
 export interface NomenCodePolicy {
   enabled: true;
   tags: Set<string>;

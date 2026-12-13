@@ -1,0 +1,47 @@
+{
+    "name": "nomencode-editor",
+    "version": "0.1.0",
+    "description": "Visual editor for NomenCode documents.",
+    "license": "GPL-3.0-only",
+    "author": "NomenID Team",
+    "homepage": "https://github.com/NomenID/nomencode-js#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/NomenID/nomencode-js.git",
+        "directory": "packages/editor"
+    },
+    "bugs": {
+        "url": "https://github.com/NomenID/nomencode-js/issues"
+    },
+    "type": "module",
+    "main": "./dist/nomencode-editor.cjs",
+    "module": "./dist/nomencode-editor.mjs",
+    "types": "./index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./index.d.ts",
+            "import": "./dist/nomencode-editor.mjs",
+            "require": "./dist/nomencode-editor.cjs"
+        },
+        "./style.css": "./dist/nomencode-editor.css",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "index.d.ts",
+        "README.md",
+        "LICENSE",
+        "LICENSES"
+    ],
+    "sideEffects": [
+        "./dist/nomencode-editor.css"
+    ],
+    "keywords": [
+        "nomencode",
+        "editor",
+        "wysiwyg"
+    ],
+    "engines": {
+        "node": ">=18"
+    }
+}
