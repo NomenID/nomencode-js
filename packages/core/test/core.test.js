@@ -36,8 +36,19 @@ test('links and red links', () => {
   assert.equal(
     html,
     '<p><a href="/w/start" class="nc-internal">开始</a> '
-      + '<span class="nc-redlink">没有</span> '
+      + '<a href="missing?nc-redlink=1" class="nc-redlink">没有</a> '
       + '<a href="https://example.com" rel="noopener">官网</a></p>',
+  );
+});
+
+test('red links keep the target in the href', () => {
+  assert.equal(
+    render('{link:missing#part|x}'),
+    '<p><a href="missing?nc-redlink=1#part" class="nc-redlink">x</a></p>',
+  );
+  assert.equal(
+    render('{link:missing?x=1|x}'),
+    '<p><a href="missing?x=1&amp;nc-redlink=1" class="nc-redlink">x</a></p>',
   );
 });
 
@@ -72,7 +83,22 @@ test('native line break and unknown tags', () => {
 
 test('dangerous urls are not turned into links', () => {
   assert.equal(render('{url:javascript:alert(1)|x}'), '<p>{url:javascript:alert(1)|x}</p>');
-  assert.equal(render('{link://evil.example|x}'), '<p><span class="nc-redlink">x</span></p>');
+  assert.equal(
+    render('{link://evil.example|x}'),
+    '<p><a href="?nc-redlink=1" class="nc-redlink">x</a></p>',
+  );
+});
+
+test('unknown tags and functions report diagnostics', () => {
+  const diagnostics = [];
+  const html = render('{unknown} {foo:bar} {b}open', {
+    onDiagnostic: (diagnostic) => diagnostics.push(diagnostic),
+  });
+
+  assert.ok(html.includes('{unknown}'));
+  assert.ok(diagnostics.some((diagnostic) => diagnostic.code === 'unknown-tag'));
+  assert.ok(diagnostics.some((diagnostic) => diagnostic.code === 'unknown-function'));
+  assert.ok(diagnostics.some((diagnostic) => diagnostic.code === 'unclosed-tag'));
 });
 
 test('custom tags and functions', () => {

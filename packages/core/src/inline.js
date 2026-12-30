@@ -17,11 +17,23 @@ const TAG_ALIASES = {
 };
 
 const NATIVE_TAGS = new Set([...Object.keys(TAG_ALIASES), 'code']);
+const NATIVE_FUNCTIONS = new Set(['link', 'url', 'img']);
 
 const HTML_PATTERN = /<!-->|<!--->|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<![A-Za-z][^>]*>|<\/[A-Za-z][A-Za-z0-9-]*\s*>|<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*\s*\/?>/g;
 
 function asciiLetter(char) {
   return char !== undefined && /[A-Za-z]/.test(char);
+}
+
+function redLinkHref(target) {
+  if (target === '' || target.startsWith('/') || target.startsWith('\\')) {
+    return '?nc-redlink=1';
+  }
+  const hash = target.indexOf('#');
+  if (hash !== -1) {
+    return target.slice(0, hash) + '?nc-redlink=1' + target.slice(hash);
+  }
+  return target + (target.includes('?') ? '&' : '?') + 'nc-redlink=1';
 }
 
 export class Inline {
@@ -144,7 +156,12 @@ export class Inline {
 
     const fn = /^([a-z][a-z0-9-]*)\s*:\s*([\s\S]*)$/i.exec(body);
     if (fn) {
-      const html = this.nativeFunction(fn[1].toLowerCase(), this.args(fn[2]));
+      const name = fn[1].toLowerCase();
+      if (!this.hasFunction(name)) {
+        this.state.diagnostic('unknown-function', "Unknown function '" + name + "'");
+        return null;
+      }
+      const html = this.nativeFunction(name, this.args(fn[2]));
       if (html === null) {
         return null;
       }
@@ -158,7 +175,8 @@ export class Inline {
 
     const name = tagMatch[1].toLowerCase();
     if (!this.isNativeTag(name)) {
-      if (!this.state.options.functions || !Object.prototype.hasOwnProperty.call(this.state.options.functions, name)) {
+      if (!this.hasFunction(name)) {
+        this.state.diagnostic('unknown-tag', "Unknown tag '" + name + "'");
         return null;
       }
       const html = this.nativeFunction(name, []);
@@ -167,7 +185,8 @@ export class Inline {
 
     const end = this.closingTag(text, start, name);
     if (end === null) {
-      if (!this.state.options.functions || !Object.prototype.hasOwnProperty.call(this.state.options.functions, name)) {
+      if (!this.hasFunction(name)) {
+        this.state.diagnostic('unclosed-tag', "Unclosed tag '" + name + "'");
         return null;
       }
       const html = this.nativeFunction(name, []);
@@ -269,7 +288,8 @@ export class Inline {
       const url = this.state.resolveLink(target, this.state.context);
 
       if (url === null) {
-        return '<span class="nc-redlink">' + label + '</span>';
+        return '<a href="' + escapeHtml(redLinkHref(target))
+          + '" class="nc-redlink">' + label + '</a>';
       }
 
       return '<a href="' + escapeHtml(url) + '" class="nc-internal">' + label + '</a>';
@@ -307,6 +327,12 @@ export class Inline {
       this.state.diagnostic('function-error', 'Function ' + name + ' failed: ' + error.message);
       return null;
     }
+  }
+
+  hasFunction(name) {
+    return NATIVE_FUNCTIONS.has(name)
+      || (this.state.options.functions !== undefined
+        && Object.prototype.hasOwnProperty.call(this.state.options.functions, name));
   }
 
   isNativeTag(name) {

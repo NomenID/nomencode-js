@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/NomenID/nomencode-js/actions/workflows/ci.yml/badge.svg)](https://github.com/NomenID/nomencode-js/actions/workflows/ci.yml)
 
-JavaScript and React renderers for [NomenCode](https://github.com/NomenID/NomenCode) 3.0.
+JavaScript and React renderers for [NomenCode](https://github.com/NomenID/NomenCode) 3.7.
 
 - `nomencode` — zero-dependency renderer for browsers and Node.
 - `nomencode-react` — React component and hook.

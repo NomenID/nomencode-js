@@ -1,6 +1,6 @@
 <h1>nomencode</h1>
 
-Render {url:https://github.com/NomenID/NomenCode|NomenCode} 3.0 in browsers and Node.
+Render {url:https://github.com/NomenID/NomenCode|NomenCode} 3.7 in browsers and Node.
 
 ::code js
 import { render } from 'nomencode';
@@ -111,7 +111,8 @@ render(message, { html: false, templates: false, directives: false });
 ::# A path starting with {code}/{/code}, {code}#{/code} or {code}?{/code}.
 ::# {code}links.resolve(target, context){/code}.
 
-Returning {code}null{/code} from a resolver renders a red link ({code}span.nc-redlink{/code}). {code}links.plugins{/code}
+Returning {code}null{/code} from a resolver renders a red link ({code}a.nc-redlink{/code}); the
+target stays in the {code}href{/code} with a {code}?nc-redlink=1{/code} marker. {code}links.plugins{/code}
 may return {code}true{/code} to use {code}/special/plugins#plugin-<slug>{/code}, or you can supply
 {code}links.pluginHref(slug, context){/code}.
 
@@ -202,8 +203,8 @@ Symbols replace plain text outside native tags and code spans. The longest match
 ::: Context and diagnostics
 
 {code}context{/code} is passed to link resolvers, template resolvers, custom tags and functions.
-{code}onDiagnostic{/code} receives structured warnings, for example a template recursion limit or a
-failing custom tag.
+{code}onDiagnostic{/code} receives structured warnings, for example an unknown tag or function,
+a template recursion limit, or a failing custom tag.
 
 :: API
 
@@ -226,7 +227,7 @@ failing custom tag.
 :: Output classes
 
 Raw HTML blocks are wrapped in {code}div.nc-html{/code}, tables in {code}div.nc-table{/code}, internal links use
-{code}a.nc-internal{/code} and missing links use {code}span.nc-redlink{/code}. Code blocks use
+{code}a.nc-internal{/code} and missing links use {code}a.nc-redlink{/code}. Code blocks use
 {code}pre > code.language-<name>{/code} when a language is given.
 
 :: Security

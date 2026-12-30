@@ -1,6 +1,6 @@
 <h1>nomencode</h1>
 
-Render [NomenCode](https://github.com/NomenID/NomenCode) 3.0 in browsers and Node.
+Render [NomenCode](https://github.com/NomenID/NomenCode) 3.7 in browsers and Node.
 
 ```js
 import { render } from 'nomencode';
@@ -99,7 +99,7 @@ render(message, { html: false, templates: false, directives: false });
 1. A path starting with `/`, `#` or `?`.
 1. `links.resolve(target, context)`.
 
-Returning `null` from a resolver renders a red link (`span.nc-redlink`). `links.plugins` may return `true` to use `/special/plugins#plugin-<slug>`, or you can supply `links.pluginHref(slug, context)`.
+Returning `null` from a resolver renders a red link (`a.nc-redlink`); the target stays in the `href` with a `?nc-redlink=1` marker. `links.plugins` may return `true` to use `/special/plugins#plugin-<slug>`, or you can supply `links.pluginHref(slug, context)`.
 
 ```js
 render(source, {
@@ -182,7 +182,7 @@ Symbols replace plain text outside native tags and code spans. The longest match
 
 ### Context and diagnostics
 
-`context` is passed to link resolvers, template resolvers, custom tags and functions. `onDiagnostic` receives structured warnings, for example a template recursion limit or a failing custom tag.
+`context` is passed to link resolvers, template resolvers, custom tags and functions. `onDiagnostic` receives structured warnings, for example an unknown tag or function, a template recursion limit, or a failing custom tag.
 
 ## API
 
@@ -201,7 +201,7 @@ Symbols replace plain text outside native tags and code spans. The longest match
 
 ## Output classes
 
-Raw HTML blocks are wrapped in `div.nc-html`, tables in `div.nc-table`, internal links use `a.nc-internal` and missing links use `span.nc-redlink`. Code blocks use `pre > code.language-<name>` when a language is given.
+Raw HTML blocks are wrapped in `div.nc-html`, tables in `div.nc-table`, internal links use `a.nc-internal` and missing links use `a.nc-redlink`. Code blocks use `pre > code.language-<name>` when a language is given.
 
 ## Security
 

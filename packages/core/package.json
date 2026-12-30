@@ -1,7 +1,7 @@
 {
   "name": "nomencode",
-  "version": "0.1.1",
-  "description": "NomenCode 3.0 renderer for JavaScript, browsers and Node.",
+  "version": "3.7.0",
+  "description": "NomenCode 3.7 renderer for JavaScript, browsers and Node.",
   "license": "GPL-2.0-only OR GPL-3.0-only",
   "author": "NomenID Team",
   "homepage": "https://github.com/NomenID/nomencode-js#readme",

@@ -880,9 +880,20 @@ var NomenCode = (() => {
     small: "small"
   };
   var NATIVE_TAGS = /* @__PURE__ */ new Set([...Object.keys(TAG_ALIASES), "code"]);
+  var NATIVE_FUNCTIONS = /* @__PURE__ */ new Set(["link", "url", "img"]);
   var HTML_PATTERN = /<!-->|<!--->|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<![A-Za-z][^>]*>|<\/[A-Za-z][A-Za-z0-9-]*\s*>|<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*\s*\/?>/g;
   function asciiLetter(char) {
     return char !== void 0 && /[A-Za-z]/.test(char);
+  }
+  function redLinkHref(target) {
+    if (target === "" || target.startsWith("/") || target.startsWith("\\")) {
+      return "?nc-redlink=1";
+    }
+    const hash = target.indexOf("#");
+    if (hash !== -1) {
+      return target.slice(0, hash) + "?nc-redlink=1" + target.slice(hash);
+    }
+    return target + (target.includes("?") ? "&" : "?") + "nc-redlink=1";
   }
   var Inline = class _Inline {
     constructor(state, depth = 0) {
@@ -980,7 +991,12 @@ var NomenCode = (() => {
       }
       const fn = /^([a-z][a-z0-9-]*)\s*:\s*([\s\S]*)$/i.exec(body);
       if (fn) {
-        const html2 = this.nativeFunction(fn[1].toLowerCase(), this.args(fn[2]));
+        const name2 = fn[1].toLowerCase();
+        if (!this.hasFunction(name2)) {
+          this.state.diagnostic("unknown-function", "Unknown function '" + name2 + "'");
+          return null;
+        }
+        const html2 = this.nativeFunction(name2, this.args(fn[2]));
         if (html2 === null) {
           return null;
         }
@@ -992,7 +1008,8 @@ var NomenCode = (() => {
       }
       const name = tagMatch[1].toLowerCase();
       if (!this.isNativeTag(name)) {
-        if (!this.state.options.functions || !Object.prototype.hasOwnProperty.call(this.state.options.functions, name)) {
+        if (!this.hasFunction(name)) {
+          this.state.diagnostic("unknown-tag", "Unknown tag '" + name + "'");
           return null;
         }
         const html2 = this.nativeFunction(name, []);
@@ -1000,7 +1017,8 @@ var NomenCode = (() => {
       }
       const end = this.closingTag(text, start, name);
       if (end === null) {
-        if (!this.state.options.functions || !Object.prototype.hasOwnProperty.call(this.state.options.functions, name)) {
+        if (!this.hasFunction(name)) {
+          this.state.diagnostic("unclosed-tag", "Unclosed tag '" + name + "'");
           return null;
         }
         const html2 = this.nativeFunction(name, []);
@@ -1084,7 +1102,7 @@ var NomenCode = (() => {
         const label = (args[1] ?? "").trim() !== "" ? this.inner(args[1]) : escapeHtml(target);
         const url = this.state.resolveLink(target, this.state.context);
         if (url === null) {
-          return '<span class="nc-redlink">' + label + "</span>";
+          return '<a href="' + escapeHtml(redLinkHref(target)) + '" class="nc-redlink">' + label + "</a>";
         }
         return '<a href="' + escapeHtml(url) + '" class="nc-internal">' + label + "</a>";
       }
@@ -1115,6 +1133,9 @@ var NomenCode = (() => {
         this.state.diagnostic("function-error", "Function " + name + " failed: " + error.message);
         return null;
       }
+    }
+    hasFunction(name) {
+      return NATIVE_FUNCTIONS.has(name) || this.state.options.functions !== void 0 && Object.prototype.hasOwnProperty.call(this.state.options.functions, name);
     }
     isNativeTag(name) {
       return NATIVE_TAGS.has(name) || this.state.options.tags !== void 0 && typeof this.state.options.tags[name] === "function";
