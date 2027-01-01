@@ -12,6 +12,7 @@ export interface EditorOptions {
   t?: (key: string, params?: Record<string, string>) => string;
   linkSearch?: LinkSearchOptions;
   className?: string;
+  startSource?: boolean;
 }
 
 export interface EditorContext {
@@ -46,7 +47,8 @@ export declare class NomenCodeEditor {
   setBlockType(type: string): void;
   undo(): void;
   redo(): void;
-  toggleSource(): void;
+  toggleSource(options?: { focus?: boolean }): void;
+  isSourceMode(): boolean;
   destroy(): void;
 }
 

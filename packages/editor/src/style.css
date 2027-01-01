@@ -19,6 +19,39 @@
     box-sizing: border-box;
 }
 
+.nce-modes {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--nce-border);
+}
+
+.nce-mode {
+    padding: 7px 12px;
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--nce-muted);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.nce-mode:hover {
+    color: var(--nce-text);
+}
+
+.nce-mode[aria-selected="true"] {
+    border-bottom-color: var(--nce-primary);
+    color: var(--nce-primary);
+    font-weight: 600;
+}
+
+.nce[data-mode="source"] .nce-toolbar {
+    display: none;
+}
+
 .nce-toolbar {
     position: sticky;
     top: 0;

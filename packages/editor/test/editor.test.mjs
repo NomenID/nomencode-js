@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHTML } from 'linkedom';
 import { parseInline, nodesToDom, domToSource } from '../src/inline.js';
+import { createEditor } from '../src/index.js';
 import { renderBlock, serializeBlock } from '../src/blocks.js';
 import { parseDocument } from 'nomencode';
 
@@ -83,4 +84,111 @@ test('html block preview is sanitized', () => {
   const preview = wrapper.querySelector('.nce-html-preview');
   assert.match(preview.innerHTML, /<strong>ok<\/strong>/);
   assert.doesNotMatch(preview.innerHTML, /script/);
+});
+
+function openEditor(value, options = {}, mode = null) {
+  const dom = parseHTML('<!doctype html><html><body><form><textarea name="body"></textarea></form></body></html>');
+  const store = new Map();
+  if (mode !== null) {
+    store.set('nomencode-editor-mode', mode);
+  }
+  dom.window.localStorage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, next) => store.set(key, String(next)),
+  };
+  dom.document.getSelection = () => null;
+  // linkedom's HTMLSelectElement.value is getter-only; the editor writes it.
+  Object.defineProperty(dom.window.HTMLSelectElement.prototype, 'value', {
+    configurable: true,
+    get() {
+      const selected = this.querySelector('option[selected]') ?? this.querySelector('option');
+      return selected?.getAttribute('value') ?? '';
+    },
+    set(next) {
+      for (const option of this.querySelectorAll('option')) {
+        if (option.getAttribute('value') === String(next)) {
+          option.setAttribute('selected', '');
+        } else {
+          option.removeAttribute('selected');
+        }
+      }
+    },
+  });
+  const previous = {
+    document: globalThis.document,
+    window: globalThis.window,
+    CustomEvent: globalThis.CustomEvent,
+  };
+  globalThis.document = dom.document;
+  globalThis.window = dom.window;
+  globalThis.CustomEvent = dom.window.CustomEvent;
+  const textarea = dom.document.querySelector('textarea');
+  textarea.value = value;
+  const editor = createEditor(textarea, options);
+  return {
+    dom,
+    editor,
+    textarea,
+    store,
+    close() {
+      editor.destroy();
+      globalThis.document = previous.document;
+      globalThis.window = previous.window;
+      globalThis.CustomEvent = previous.CustomEvent;
+    },
+  };
+}
+
+test('source mode can be switched from the mode bar and is remembered', () => {
+  const context = openEditor(':: Title\n\nBody\n');
+  try {
+    const [visual, source] = context.editor.container.querySelectorAll('.nce-mode');
+    assert.equal(context.editor.isSourceMode(), false);
+    assert.equal(visual.getAttribute('aria-selected'), 'true');
+    assert.equal(source.getAttribute('aria-selected'), 'false');
+
+    source.dispatchEvent(new context.dom.window.Event('click'));
+    assert.equal(context.editor.isSourceMode(), true);
+    assert.equal(context.textarea.value, ':: Title\n\nBody\n');
+    assert.equal(source.getAttribute('aria-selected'), 'true');
+    assert.equal(context.store.get('nomencode-editor-mode'), 'source');
+
+    visual.dispatchEvent(new context.dom.window.Event('click'));
+    assert.equal(context.editor.isSourceMode(), false);
+    assert.equal(context.store.get('nomencode-editor-mode'), 'visual');
+  } finally {
+    context.close();
+  }
+});
+
+test('a remembered source mode is restored unless startSource forces it', () => {
+  const remembered = openEditor('Hello\n', {}, 'source');
+  try {
+    assert.equal(remembered.editor.isSourceMode(), true);
+  } finally {
+    remembered.close();
+  }
+
+  const forced = openEditor('Hello\n', { startSource: true }, 'visual');
+  try {
+    assert.equal(forced.editor.isSourceMode(), true);
+    assert.equal(forced.store.get('nomencode-editor-mode'), 'source');
+  } finally {
+    forced.close();
+  }
+});
+
+test('saving in source mode keeps the typed text unchanged', () => {
+  const context = openEditor(':: Title\n', { startSource: true });
+  try {
+    const raw = '::  Title  \n\n\nline with trailing spaces   \n';
+    const source = context.editor.container.querySelector('.nce-source-editor');
+    source.value = raw;
+    source.dispatchEvent(new context.dom.window.Event('input', { bubbles: true }));
+    const form = context.textarea.closest('form');
+    form.dispatchEvent(new context.dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    assert.equal(context.textarea.value, raw);
+  } finally {
+    context.close();
+  }
 });

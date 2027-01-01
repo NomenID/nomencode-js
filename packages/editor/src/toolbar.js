@@ -169,7 +169,6 @@ export function createToolbar(editor) {
   const historyGroup = group('nce-toolbar__group--history');
   button(historyGroup, 'undo', 'undo', 'undo', t('Undo'));
   button(historyGroup, 'redo', 'redo', 'redo', t('Redo'));
-  button(historyGroup, 'source', 'source', 'source', t('Edit source'));
 
   function run(command) {
     switch (command) {
@@ -207,9 +206,6 @@ export function createToolbar(editor) {
       case 'redo':
         editor.redo();
         break;
-      case 'source':
-        editor.toggleSource();
-        break;
       case 'table-add-row':
       case 'table-delete-row':
       case 'table-add-column':
@@ -226,14 +222,6 @@ export function createToolbar(editor) {
 
   function updateContext() {
     const context = editor.getContext();
-    const sourceButton = buttons.get('source');
-    if (sourceButton) {
-      const label = editor.isSourceMode() ? t('Visual editor') : t('Edit source');
-      sourceButton.setAttribute('title', label);
-      sourceButton.setAttribute('aria-label', label);
-      sourceButton.classList.toggle('is-active', editor.isSourceMode());
-    }
-
     const undo = buttons.get('undo');
     const redo = buttons.get('redo');
     if (undo) {

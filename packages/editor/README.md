@@ -35,9 +35,12 @@ The textarea becomes the form field. The editor hides it, keeps its `value` in s
 | `t` | Custom translate function, replaces `i18n`. |
 | `linkSearch` | `{url, base}`: the URL returns `{"pages":[{"slug","title"}]}`; `base` is prefixed to the chosen slug. |
 | `className` | Extra class on the editor root. |
+| `startSource` | Open in source mode on mount. |
 
 ## Behaviour
 
+- The mode bar switches between the visual editor and the raw NomenCode source. The choice is remembered in the browser for the next edit; `startSource: true` opens in source mode regardless.
+- Saving in source mode keeps the text exactly as typed.
 - Inline syntax: `{b}` / `{i}` / `{u}` / `{s}` / `{code}` / `{sub}` / `{sup}` / `{mark}` / `{small}`, `{link:target|label}`, `{url:url|label}`, `{img:src|alt}`, `{br}`, and the inline HTML allowlist.
 - Blocks: `::` headings, paragraphs, `::*` / `::#` lists, `::>` quotes, `::table` … `::end`, `::code` … `::end`, `::html` … `::end`, `::---`, raw HTML blocks, and `@directive` lines.
 - Tags and functions the editor does not know stay as non-editable atoms with their source intact.

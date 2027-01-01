@@ -2699,7 +2699,6 @@ var NomenCodeEditor = (() => {
     const historyGroup = group("nce-toolbar__group--history");
     button(historyGroup, "undo", "undo", "undo", t("Undo"));
     button(historyGroup, "redo", "redo", "redo", t("Redo"));
-    button(historyGroup, "source", "source", "source", t("Edit source"));
     function run(command) {
       switch (command) {
         case "bold":
@@ -2736,9 +2735,6 @@ var NomenCodeEditor = (() => {
         case "redo":
           editor.redo();
           break;
-        case "source":
-          editor.toggleSource();
-          break;
         case "table-add-row":
         case "table-delete-row":
         case "table-add-column":
@@ -2754,13 +2750,6 @@ var NomenCodeEditor = (() => {
     }
     function updateContext() {
       const context = editor.getContext();
-      const sourceButton = buttons.get("source");
-      if (sourceButton) {
-        const label = editor.isSourceMode() ? t("Visual editor") : t("Edit source");
-        sourceButton.setAttribute("title", label);
-        sourceButton.setAttribute("aria-label", label);
-        sourceButton.classList.toggle("is-active", editor.isSourceMode());
-      }
       const undo = buttons.get("undo");
       const redo = buttons.get("redo");
       if (undo) {
@@ -2805,6 +2794,7 @@ var NomenCodeEditor = (() => {
 
   // packages/editor/src/editor.js
   var nextId = 1;
+  var MODE_KEY = "nomencode-editor-mode";
   function blankItem(raw) {
     return { id: nextId++, type: "blank", raw, hadNewline: raw.endsWith("\n"), start: 0, end: 0 };
   }
@@ -2844,6 +2834,12 @@ var NomenCodeEditor = (() => {
       if (this.options.className) {
         this.container.className += " " + this.options.className;
       }
+      this.modeTabs = {};
+      this.modeBar = doc.createElement("div");
+      this.modeBar.className = "nce-modes";
+      this.modeBar.setAttribute("role", "tablist");
+      this.modeBar.appendChild(this.modeTab("visual", this.t("Visual editor")));
+      this.modeBar.appendChild(this.modeTab("source", this.t("Edit source")));
       this.toolbar = createToolbar(this);
       this.surface = doc.createElement("div");
       this.surface.className = "nce-surface";
@@ -2853,6 +2849,7 @@ var NomenCodeEditor = (() => {
       this.sourceEditor.className = "nce-source-editor";
       this.sourceEditor.spellcheck = false;
       this.sourceEditor.hidden = true;
+      this.container.appendChild(this.modeBar);
       this.container.appendChild(this.toolbar.element);
       this.container.appendChild(this.surface);
       this.container.appendChild(this.sourceEditor);
@@ -2903,6 +2900,54 @@ var NomenCodeEditor = (() => {
       }
       window.addEventListener("beforeunload", this.onBeforeUnload);
       this.render();
+      if (this.options.startSource === true || this.storedMode() === "source") {
+        this.toggleSource({ focus: false });
+      } else {
+        this.updateModeBar();
+      }
+    }
+    modeTab(mode, label) {
+      const button = this.textarea.ownerDocument.createElement("button");
+      button.type = "button";
+      button.className = "nce-mode";
+      button.setAttribute("role", "tab");
+      button.textContent = label;
+      button.addEventListener("click", () => {
+        if (mode === "source" !== this.sourceMode) {
+          this.toggleSource();
+        }
+      });
+      this.modeTabs[mode] = button;
+      return button;
+    }
+    modeStorage() {
+      try {
+        return this.textarea.ownerDocument.defaultView?.localStorage ?? null;
+      } catch (error) {
+        return null;
+      }
+    }
+    storedMode() {
+      try {
+        const value = this.modeStorage()?.getItem(MODE_KEY);
+        return value === "source" || value === "visual" ? value : null;
+      } catch (error) {
+        return null;
+      }
+    }
+    storeMode() {
+      try {
+        this.modeStorage()?.setItem(MODE_KEY, this.sourceMode ? "source" : "visual");
+      } catch (error) {
+      }
+    }
+    updateModeBar() {
+      this.container.dataset.mode = this.sourceMode ? "source" : "visual";
+      for (const [mode, tab] of Object.entries(this.modeTabs)) {
+        const selected = mode === "source" === this.sourceMode;
+        tab.setAttribute("aria-selected", selected ? "true" : "false");
+        tab.tabIndex = selected ? 0 : -1;
+      }
     }
     destroy() {
       document.removeEventListener("selectionchange", this.onSelectionChange);
@@ -3076,6 +3121,9 @@ var NomenCodeEditor = (() => {
       }
     }
     commitAll() {
+      if (this.sourceMode) {
+        return;
+      }
       for (const wrapper of this.wrappers.values()) {
         this.commitBlock(wrapper);
       }
@@ -4167,7 +4215,7 @@ var NomenCodeEditor = (() => {
         marks
       };
     }
-    toggleSource() {
+    toggleSource({ focus = true } = {}) {
       if (!this.sourceMode) {
         this.commitAll();
         this.sourceEditor.value = this.source();
@@ -4175,7 +4223,9 @@ var NomenCodeEditor = (() => {
         this.surface.hidden = true;
         this.sourceEditor.hidden = false;
         this.sourceEditor.style.height = Math.max(320, this.surface.offsetHeight) + "px";
-        this.sourceEditor.focus();
+        if (focus) {
+          this.sourceEditor.focus();
+        }
       } else {
         this.setSource(this.sourceEditor.value, { keepInitial: true });
         this.sourceMode = false;
@@ -4184,6 +4234,8 @@ var NomenCodeEditor = (() => {
         this.render();
         this.focusBlock(this.blocks()[0]?.id, "start");
       }
+      this.storeMode();
+      this.updateModeBar();
       this.toolbar.updateContext();
     }
     isSourceMode() {
